@@ -15,3 +15,9 @@ const KEY='habit-tracker-v1',form=document.querySelector('#form'),input=document
     habits=habits.map(h=>({...h,history:(h.history||[]).filter(d=>d!==today())}));save();
   });
 })();
+(function(){
+ const panel=document.createElement('section');panel.className='weekly-summary';panel.setAttribute('aria-live','polite');panel.innerHTML='<strong>Last 7 days</strong><p id="weekly-checkins">0 check-ins</p>';document.querySelector('.summary').insertAdjacentElement('afterend',panel);
+ const css=document.createElement('style');css.textContent='.weekly-summary{background:#f5faf6;border:1px solid #e1eee6;border-radius:13px;padding:14px 18px;margin:12px 0}.weekly-summary p{margin:5px 0 0;color:#24805c}';document.head.append(css);
+ const oldRender=render;render=function(){oldRender();const dates=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return d.toISOString().slice(0,10)});const total=habits.reduce((sum,h)=>sum+(h.history||[]).filter(d=>dates.includes(d)).length,0);document.querySelector('#weekly-checkins').textContent=total+' check-ins across the last 7 days';};
+ render();
+})();
