@@ -21,3 +21,13 @@ const KEY='habit-tracker-v1',form=document.querySelector('#form'),input=document
  const oldRender=render;render=function(){oldRender();const dates=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return d.toISOString().slice(0,10)});const total=habits.reduce((sum,h)=>sum+(h.history||[]).filter(d=>dates.includes(d)).length,0);document.querySelector('#weekly-checkins').textContent=total+' check-ins across the last 7 days';};
  render();
 })();
+
+(function(){
+ const goalKey='habit-weekly-goal',panel=document.createElement('section');panel.className='weekly-goal';
+ panel.innerHTML='<label for="weekly-goal-input">Weekly check-in goal</label><input id="weekly-goal-input" type="number" min="1" max="500" value="'+(Number(localStorage.getItem(goalKey))||21)+'"><p id="weekly-goal-progress" aria-live="polite"></p><progress id="weekly-goal-bar" max="100" value="0"></progress>';
+ document.querySelector('.weekly-summary').insertAdjacentElement('afterend',panel);
+ const css=document.createElement('style');css.textContent='.weekly-goal{padding:14px 18px;border:1px solid #dce8f5;border-radius:12px;margin:12px 0}.weekly-goal input{width:70px;margin-left:10px;padding:6px}.weekly-goal progress{width:100%;height:12px}';document.head.append(css);
+ const input=panel.querySelector('input'),progress=panel.querySelector('progress'),label=panel.querySelector('p'),previous=render;
+ render=function(){previous();const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return d.toISOString().slice(0,10)});const done=habits.reduce((sum,h)=>sum+(h.history||[]).filter(d=>days.includes(d)).length,0),goal=Math.max(1,Number(input.value)||21),percent=Math.min(100,Math.round(done/goal*100));progress.value=percent;label.textContent=done+' / '+goal+' check-ins · '+percent+'% of goal';};
+ input.addEventListener('change',()=>{input.value=Math.max(1,Math.min(500,Number(input.value)||1));localStorage.setItem(goalKey,input.value);render();});render();
+})();
