@@ -1,1 +1,17 @@
 const KEY='habit-tracker-v1',form=document.querySelector('#form'),input=document.querySelector('#habit'),list=document.querySelector('#list'),empty=document.querySelector('#empty');let habits=JSON.parse(localStorage.getItem(KEY)||'[]');const today=()=>new Date().toISOString().slice(0,10);function save(){localStorage.setItem(KEY,JSON.stringify(habits));render()}function streak(h){let count=0,d=new Date();for(let i=0;i<365;i++){const key=d.toISOString().slice(0,10);if(!h.history?.includes(key))break;count++;d.setDate(d.getDate()-1)}return count}function render(){const n=habits.filter(h=>h.history?.includes(today())).length;document.querySelector('#done').textContent=n;document.querySelector('#total').textContent=habits.length;document.querySelector('#rate').textContent=habits.length?Math.round(n/habits.length*100)+'%':'0%';empty.hidden=habits.length>0;list.innerHTML=habits.map(h=>{const done=h.history?.includes(today());return '<li class="habit '+(done?'done':'')+'"><input type="checkbox" data-id="'+h.id+'" '+(done?'checked':'')+' aria-label="Complete '+escapeHtml(h.name)+'"><label>'+escapeHtml(h.name)+'<small> · 🔥 '+streak(h)+' day streak</small></label><button class="remove" data-remove="'+h.id+'">Remove</button></li>'}).join('')}function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}form.addEventListener('submit',e=>{e.preventDefault();const name=input.value.trim();if(!name)return;habits.push({id:Date.now(),name,history:[]});input.value='';save()});list.addEventListener('change',e=>{if(e.target.matches('input[type=checkbox]')){const h=habits.find(x=>x.id==e.target.dataset.id);if(h){h.history=h.history||[];h.history=e.target.checked?[...new Set([...h.history,today()])]:h.history.filter(d=>d!==today());save()}}});list.addEventListener('click',e=>{if(e.target.dataset.remove){habits=habits.filter(h=>h.id!=e.target.dataset.remove);save()}});render();
+// Data portability and a safe daily reset for habit check-ins.
+(function(){
+  const actions=document.createElement('div'); actions.className='habit-actions';
+  actions.innerHTML='<button type="button" id="export-habits">Export progress CSV</button><button type="button" id="clear-today" class="remove">Clear today\'s check-ins</button>';
+  form.insertAdjacentElement('afterend',actions);
+  const style=document.createElement('style');style.textContent='.habit-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.habit-actions button{font:inherit;cursor:pointer}@media(max-width:520px){.habit-actions button{width:100%}}';document.head.append(style);
+  document.querySelector('#export-habits').addEventListener('click',()=>{
+    const rows=[['Habit','Current streak','Completed dates'],...habits.map(h=>[h.name,streak(h),(h.history||[]).join(' ')])];
+    const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='habit-progress.csv';a.click();URL.revokeObjectURL(url);
+  });
+  document.querySelector('#clear-today').addEventListener('click',()=>{
+    if(!confirm('Clear today\'s completion marks for all habits? Past dates will be kept.'))return;
+    habits=habits.map(h=>({...h,history:(h.history||[]).filter(d=>d!==today())}));save();
+  });
+})();
