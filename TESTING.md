@@ -11,3 +11,9 @@
 
 ## Data note
 Habit data is stored in the browser's localStorage and is not synchronized between devices.
+
+## Verify weekly goal tracking
+
+- Change the weekly check-in goal and reload the page; confirm the chosen goal is retained.
+- Complete and uncheck a habit, then confirm the weekly progress updates.
+- Try a goal below 1 or above 500 and confirm it is constrained to the supported range.
